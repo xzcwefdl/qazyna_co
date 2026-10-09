@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>QazynaDelivery</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+    <div id="app-container">
+
+        <!-- ГЛАВНАЯ: КАТЕГОРИИ + ПОИСК + РЕКОМЕНДАЦИИ -->
+        <section id="screen-main" class="screen active">
+            <header class="app-header">
+                <div class="header-top-row">
+                    <div class="user-greeting">
+                        <span id="user-greeting-text" data-i18n="greeting">Привет, Сосед!</span> 👋
+                    </div>
+                    <div class="lang-switcher" id="lang-switcher">
+                        <button class="lang-btn" data-lang="ru">RU</button>
+                        <button class="lang-btn" data-lang="kk">KZ</button>
+                    </div>
+                </div>
+                <div class="banner">
+                    <div class="banner-title" data-i18n="banner_title">Доставка по нашему ЖК</div>
+                    <div class="banner-subtitle" data-i18n="banner_subtitle">Свежие продукты у двери за 15-20 минут</div>
+                </div>
+
+                <!-- ПОИСК -->
+                <div class="search-box">
+                    <span class="search-icon">🔍</span>
+                    <input
+                        type="text"
+                        id="search-input"
+                        class="search-input"
+                        autocomplete="off"
+                        data-i18n-ph="search_placeholder"
+                        placeholder="Поиск товаров..."
+                    >
+                    <button id="search-clear" class="search-clear hidden">✕</button>
+                </div>
+                <div id="search-results" class="search-results hidden"></div>
+            </header>
+            <main class="section-content">
+                <h2 class="section-title" data-i18n="categories">Категории</h2>
+                <div id="categories-grid" class="categories-grid"></div>
+
+                <!-- ВАС МОГУТ ЗАИНТЕРЕСОВАТЬ -->
+                <div id="recommended-block" class="recommended-block hidden">
+                    <h2 class="section-title" data-i18n="you_may_like">Вас могут заинтересовать</h2>
+                    <div id="recommended-grid" class="recommended-grid"></div>
+                </div>
+            </main>
+        </section>
+
+        <!-- ТОВАРЫ КАТЕГОРИИ -->
+        <section id="screen-products" class="screen">
+            <header class="sub-header">
+                <button id="btn-back-to-cats" class="btn-icon" data-i18n="back">‹ Назад</button>
+                <h2 id="category-page-title" class="category-page-title">Категория</h2>
+            </header>
+            <main class="section-content">
+                <div id="products-grid" class="products-grid"></div>
+                <div class="pagination-wrapper">
+                    <button id="btn-load-more" class="btn-secondary hidden" data-i18n="load_more">Показать ещё</button>
+                </div>
+                <div id="products-empty-state" class="empty-state hidden"></div>
+            </main>
+        </section>
+
+        <!-- КОРЗИНА -->
+        <section id="screen-cart" class="screen">
+            <header class="sub-header">
+                <h2 class="category-page-title" data-i18n="cart_title">Корзина</h2>
+                <button id="btn-clear-cart" class="btn-text hidden" data-i18n="clear">Очистить</button>
+            </header>
+            <main class="section-content">
+                <div id="cart-empty-state" class="empty-state">
+                    <div class="empty-icon">🛒</div>
+                    <p data-i18n="cart_empty">Ваша корзина пуста</p>
+                    <button class="btn-primary-small go-to-catalog-btn" data-i18n="choose_products">Выбрать продукты</button>
+                </div>
+
+                <form id="cart-checkout-form" class="checkout-form hidden">
+                    <div id="cart-items-list" class="cart-items-list"></div>
+
+                    <div class="summary-box">
+                        <div class="summary-row">
+                            <span data-i18n="subtotal">Товары:</span>
+                            <span id="summary-subtotal">0 ₸</span>
+                        </div>
+                        <div class="summary-row">
+                            <span data-i18n="delivery">Доставка:</span>
+                            <span id="summary-delivery">200 ₸</span>
+                        </div>
+                        <div class="summary-row total">
+                            <span data-i18n="total">Итого:</span>
+                            <span id="summary-grand-total">0 ₸</span>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label data-i18n="payment_method">Способ оплаты</label>
+                        <div class="payment-methods-grid">
+                            <label class="payment-method-card">
+                                <input type="radio" name="payment_method" value="kaspi" checked>
+                                <span data-i18n="pay_kaspi">Перевод Kaspi</span>
+                            </label>
+                            <label class="payment-method-card">
+                                <input type="radio" name="payment_method" value="cash">
+                                <span data-i18n="pay_cash">Наличными курьеру</span>
+                            </label>
+                        </div>
+                        <div id="kaspi-payment-info" class="hidden"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label data-i18n="delivery_time">Время доставки</label>
+                        <select id="checkout-time" class="form-control"></select>
+                        <div id="delivery-closed-hint" class="delivery-closed-hint hidden" data-i18n="delivery_closed">
+                            🌙 Приём заказов с 10:00 до 23:00
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label data-i18n="address_label">Адрес в ЖК *</label>
+                        <button type="button" id="btn-select-address" class="btn-secondary address-select-btn" data-i18n="select_address">
+                            Выбрать адрес
+                        </button>
+                        <div id="selected-address-display" class="hidden"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label data-i18n="phone_label">Номер телефона *</label>
+                        <div class="phone-wrapper">
+                            <span class="phone-flag">🇰🇿</span>
+                            <input type="tel" id="checkout-phone" class="form-control" placeholder="+7 (___) ___-__-__" inputmode="numeric" autocomplete="tel" required>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label data-i18n="comment_label">Комментарий курьеру</label>
+                        <textarea id="checkout-comment" class="form-control" placeholder="Например: позвонить за 5 минут" rows="2" data-i18n-ph="comment_placeholder"></textarea>
+                    </div>
+
+                    <button type="submit" id="btn-submit-order" class="btn-primary" data-i18n="checkout">Оформить заказ</button>
+                </form>
+            </main>
+        </section>
+
+        <!-- ИСТОРИЯ ЗАКАЗОВ -->
+        <section id="screen-orders" class="screen">
+            <header class="sub-header">
+                <h2 class="category-page-title" data-i18n="my_orders">Мои заказы</h2>
+            </header>
+            <main class="section-content">
+                <div id="orders-history-list"></div>
+            </main>
+        </section>
+
+        <!-- УСПЕХ -->
+        <section id="screen-success" class="screen">
+            <div class="success-container">
+                <div class="success-icon">🎉</div>
+                <h2 data-i18n="order_accepted">Заказ принят!</h2>
+                <p><span data-i18n="order_number">Номер вашего заказа:</span> <b id="success-order-id">#0</b></p>
+                <p class="success-hint" data-i18n="success_hint">Курьер уже собирает пакет. Статус заказа можно отслеживать в разделе «Мои заказы».</p>
+                <button id="btn-success-close" class="btn-primary" data-i18n="ok">Отлично</button>
+            </div>
+        </section>
+
+    </div>
+
+    <!-- Модалка выбора адреса -->
+    <div id="address-modal" class="modal hidden"></div>
+
+    <!-- Модалка поддержки -->
+    <div id="support-modal" class="modal hidden">
+        <div class="modal-sheet">
+            <div class="modal-title" data-i18n="support_title">Поддержка</div>
+            <div class="modal-hint" data-i18n="support_hint">Опишите ваш вопрос — мы получим его и ответим в Telegram.</div>
+            <textarea id="support-message" class="form-control" placeholder="Например: курьер не привёз заказ..." rows="5" maxlength="4000" data-i18n-ph="support_placeholder"></textarea>
+            <div id="support-char-count" class="support-counter">0 / 4000</div>
+            <div class="modal-actions">
+                <button class="btn-secondary" data-action="support-close" data-i18n="cancel">Отмена</button>
+                <button class="btn-primary" data-action="support-send" data-i18n="send">Отправить</button>
+            </div>
+            <button class="modal-close-btn" data-action="support-close">✕</button>
+        </div>
+    </div>
+
+    <!-- Модалка подтверждения возраста (21+) для энергетиков -->
+    <div id="age-modal" class="modal hidden">
+        <div class="modal-sheet age-modal-sheet">
+            <div class="age-modal-emoji">🔞</div>
+            <div class="modal-title" data-i18n="age_title">Подтверждение возраста</div>
+            <div class="modal-hint" data-i18n="age_question">Вам исполнился 21 год?</div>
+            <div class="modal-actions">
+                <button class="btn-secondary" id="age-no" data-i18n="age_no">Нет</button>
+                <button class="btn-primary" id="age-yes" data-i18n="age_yes">Да, мне есть 21</button>
+            </div>
+        </div>
+    </div>
+
+    <nav class="bottom-nav">
+        <button class="nav-item active" data-target="main">
+            <span class="nav-icon">📁</span>
+            <span data-i18n="nav_catalog">Каталог</span>
+        </button>
+        <button class="nav-item" data-target="cart">
+            <span class="nav-icon cart-icon-box">
+                🛒
+                <span id="cart-badge" class="badge hidden">0</span>
+            </span>
+            <span data-i18n="nav_cart">Корзина</span>
+        </button>
+        <button class="nav-item" data-target="orders">
+            <span class="nav-icon">🕒</span>
+            <span data-i18n="nav_orders">Заказы</span>
+        </button>
+        <button id="nav-support-btn" class="nav-item">
+            <span class="nav-icon">💬</span>
+            <span data-i18n="nav_support">Поддержка</span>
+        </button>
+    </nav>
+
+    <script src="/static/app.js"></script>
+
+</body>
+</html>
